@@ -3,14 +3,24 @@ Central path resolution for LIFE.
 Every server imports: from _paths import CORE, DATA, MEMORY, VISUAL
 """
 
+import os
 import sqlite3
 from pathlib import Path
 
 CORE = Path(__file__).resolve().parent
 ROOT = CORE.parent
-DATA = ROOT / "DATA"
-MEMORY = ROOT / "MEMORY"
-VISUAL = ROOT / "VISUAL"
+
+# Per-agent soul isolation:
+# The LIFE gateway spawns these module servers with LIFE_DATA_DIR pointing at the
+# calling agent's own DATA dir (life_root/DATA). When unset, fall back to the
+# repo-local DATA (the shared main soul). This is the single override point that
+# makes every module (drives, heart, semantic, working, journal, state, history,
+# patterns) read/write the correct agent's soul without per-agent copies of CORE.
+_DATA_OVERRIDE = os.environ.get("LIFE_DATA_DIR", "").strip()
+DATA = Path(_DATA_OVERRIDE) if _DATA_OVERRIDE else (ROOT / "DATA")
+# MEMORY/VISUAL ride alongside DATA so semantic .md content stays with its index.
+MEMORY = (DATA.parent / "MEMORY") if _DATA_OVERRIDE else (ROOT / "MEMORY")
+VISUAL = (DATA.parent / "VISUAL") if _DATA_OVERRIDE else (ROOT / "VISUAL")
 
 DRIVES_DB = DATA / "drives.db"
 
